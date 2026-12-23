@@ -1,0 +1,123 @@
+package com.autoservice.service;
+
+import com.autoservice.model.*;
+import com.autoservice.repository.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class AutoService {
+
+    private final VehicleRepository vehicleRepository;
+    private final FuelLogRepository fuelLogRepository;
+    private final ExpenseRepository expenseRepository;
+    private final MaintenancePlanRepository maintenancePlanRepository;
+
+    public List<Vehicle> getAllVehicles() {
+        return vehicleRepository.findAll();
+    }
+
+    public Vehicle getVehicleById(Long id) {
+        return vehicleRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Авто не знайдено: " + id));
+    }
+
+    @Transactional
+    public Vehicle addVehicle(Vehicle vehicle) {
+        return vehicleRepository.save(vehicle);
+    }
+
+    @Transactional
+public FuelLog addFuelLog(Long vehicleId, FuelLog log) {
+    log.setId(null);
+    Vehicle v = getVehicleById(vehicleId);
+    log.setVehicle(v);
+    log.setTotalCost(Math.round(log.getLiters() * log.getPricePerLiter() * 100.0) / 100.0);
+    if (log.getOdometer() > v.getCurrentMileage()) {
+        v.setCurrentMileage(log.getOdometer());
+        vehicleRepository.save(v);
+    }
+    System.out.println("BEFORE SAVE id=" + log.getId() + " odo=" + log.getOdometer());
+    FuelLog saved = fuelLogRepository.save(log);
+    System.out.println("AFTER SAVE id=" + saved.getId() + " count=" + fuelLogRepository.count());
+    return saved;
+}
+
+    @Transactional
+    public Expense addExpense(Long vehicleId, Expense expense) {
+        Vehicle v = getVehicleById(vehicleId);
+        expense.setVehicle(v);
+        return expenseRepository.save(expense);
+    }
+
+    @Transactional
+    public MaintenancePlan addMaintenancePlan(Long vehicleId, MaintenancePlan plan) {
+        Vehicle v = getVehicleById(vehicleId);
+        plan.setVehicle(v);
+        return maintenancePlanRepository.save(plan);
+    }
+
+    public List<FuelLog> getFuelLogs(Long vehicleId) {
+        return fuelLogRepository.findByVehicleIdOrderByOdometerAsc(vehicleId);
+    }
+
+    public List<Expense> getExpenses(Long vehicleId) {
+        return expenseRepository.findByVehicleIdOrderByExpenseDateDesc(vehicleId);
+    }
+
+    public List<MaintenancePlan> getPlans(Long vehicleId) {
+        return maintenancePlanRepository.findByVehicleId(vehicleId);
+    }
+
+    /** Середня витрата пального л/100 км (метод "від повного бака до повного бака"). */
+    public double calculateAverageConsumption(Long vehicleId) {
+        List<FuelLog> logs = getFuelLogs(vehicleId);
+        List<FuelLog> full = logs.stream()
+                .filter(FuelLog::isFullTank)
+                .sorted(Comparator.comparingInt(FuelLog::getOdometer))
+                .toList();
+        if (full.size() < 2) return 0.0;
+
+        double totalLiters = 0.0;
+        int totalKm = 0;
+        for (int i = 1; i < full.size(); i++) {
+            totalLiters += full.get(i).getLiters();
+            totalKm += full.get(i).getOdometer() - full.get(i - 1).getOdometer();
+        }
+        if (totalKm <= 0) return 0.0;
+        return Math.round((totalLiters / totalKm) * 100.0 * 100.0) / 100.0;
+    }
+
+    /** Залишок км до ТО. */
+    public int getRemainingKm(MaintenancePlan p, Vehicle v) {
+        return (p.getLastDoneKm() + p.getIntervalKm()) - v.getCurrentMileage();
+    }
+
+    /** Залишок днів до ТО. */
+    public long getDaysLeft(MaintenancePlan p) {
+        LocalDate next = p.getLastDoneDate().plusMonths(p.getIntervalMonths());
+        return ChronoUnit.DAYS.between(LocalDate.now(), next);
+    }
+
+    /** Статус ТО: ПРОСТРОЧЕНО / НАБЛИЖАЄТЬСЯ ТО / НОРМА. */
+    public String getStatusLabel(MaintenancePlan p, Vehicle v) {
+        int km = getRemainingKm(p, v);
+        long days = getDaysLeft(p);
+        if (km <= 0 || days <= 0) return "ПРОСТРОЧЕНО";
+        if (km <= 1000 || days <= 14) return "НАБЛИЖАЄТЬСЯ ТО";
+        return "НОРМА";
+    }
+
+    public double getTotalExpenses(Long vehicleId) {
+        double fuel = getFuelLogs(vehicleId).stream().mapToDouble(FuelLog::getTotalCost).sum();
+        double exp = getExpenses(vehicleId).stream().mapToDouble(Expense::getAmount).sum();
+        return Math.round((fuel + exp) * 100.0) / 100.0;
+    }
+}

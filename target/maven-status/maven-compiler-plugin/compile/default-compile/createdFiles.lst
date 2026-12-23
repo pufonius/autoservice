@@ -1,0 +1,11 @@
+com/autoservice/model/Expense.class
+com/autoservice/repository/ExpenseRepository.class
+com/autoservice/repository/MaintenancePlanRepository.class
+com/autoservice/repository/FuelLogRepository.class
+com/autoservice/model/Vehicle.class
+com/autoservice/model/FuelLog.class
+com/autoservice/AutoserviceApplication.class
+com/autoservice/service/AutoService.class
+com/autoservice/repository/VehicleRepository.class
+com/autoservice/model/MaintenancePlan.class
+com/autoservice/controller/MainController.class

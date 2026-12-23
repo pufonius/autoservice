@@ -1,0 +1,11 @@
+/workspaces/autoservice/src/main/java/com/autoservice/AutoserviceApplication.java
+/workspaces/autoservice/src/main/java/com/autoservice/controller/MainController.java
+/workspaces/autoservice/src/main/java/com/autoservice/model/Expense.java
+/workspaces/autoservice/src/main/java/com/autoservice/model/FuelLog.java
+/workspaces/autoservice/src/main/java/com/autoservice/model/MaintenancePlan.java
+/workspaces/autoservice/src/main/java/com/autoservice/model/Vehicle.java
+/workspaces/autoservice/src/main/java/com/autoservice/repository/ExpenseRepository.java
+/workspaces/autoservice/src/main/java/com/autoservice/repository/FuelLogRepository.java
+/workspaces/autoservice/src/main/java/com/autoservice/repository/MaintenancePlanRepository.java
+/workspaces/autoservice/src/main/java/com/autoservice/repository/VehicleRepository.java
+/workspaces/autoservice/src/main/java/com/autoservice/service/AutoService.java
