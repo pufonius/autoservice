@@ -8,6 +8,11 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 @Controller
 @RequiredArgsConstructor
 public class MainController {
@@ -47,6 +52,42 @@ public class MainController {
             model.addAttribute("avgConsumption", autoService.calculateAverageConsumption(id));
             model.addAttribute("totalExpenses", autoService.getTotalExpenses(id));
             model.addAttribute("service", autoService);
+
+            // Данні для кругової діаграми: витрати по категоріях
+            Map<String, Double> categoryTotals = new LinkedHashMap<>();
+            double fuelTotal = autoService.getFuelLogs(id).stream()
+                    .mapToDouble(FuelLog::getTotalCost).sum();
+            if (fuelTotal > 0) {
+                categoryTotals.put("Паливо", Math.round(fuelTotal * 100.0) / 100.0);
+            }
+            autoService.getExpenses(id).forEach(e -> {
+                categoryTotals.merge(e.getCategory(),
+                        Math.round(e.getAmount() * 100.0) / 100.0, Double::sum);
+            });
+            model.addAttribute("categoryLabels", new ArrayList<>(categoryTotals.keySet()));
+            model.addAttribute("categoryValues", new ArrayList<>(categoryTotals.values()));
+
+            // Данні для лінійного графіка: динаміка л/100 км по заправках
+            List<FuelLog> logs = autoService.getFuelLogs(id);
+            List<String> consumptionLabels = new ArrayList<>();
+            List<Double> consumptionValues = new ArrayList<>();
+            Double prevOdo = null;
+            for (FuelLog log : logs) {
+                if (log.isFullTank()) {
+                    if (prevOdo != null) {
+                        int km = log.getOdometer() - prevOdo.intValue();
+                        if (km > 0) {
+                            double value = Math.round((log.getLiters() / km) * 100.0 * 100.0) / 100.0;
+                            consumptionLabels.add(String.valueOf(log.getOdometer()));
+                            consumptionValues.add(value);
+                        }
+                    }
+                    prevOdo = (double) log.getOdometer();
+                }
+            }
+            model.addAttribute("consumptionLabels", consumptionLabels);
+            model.addAttribute("consumptionValues", consumptionValues);
+
             return "vehicle-info";
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
