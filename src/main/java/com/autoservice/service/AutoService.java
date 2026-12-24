@@ -31,27 +31,37 @@ public class AutoService {
 
     @Transactional
     public Vehicle addVehicle(Vehicle vehicle) {
+        if (vehicle.getCurrentMileage() < 0) {
+            throw new IllegalArgumentException("Пробіг не може бути від'ємним");
+        }
         return vehicleRepository.save(vehicle);
     }
 
     @Transactional
-public FuelLog addFuelLog(Long vehicleId, FuelLog log) {
-    log.setId(null);
-    Vehicle v = getVehicleById(vehicleId);
-    log.setVehicle(v);
-    log.setTotalCost(Math.round(log.getLiters() * log.getPricePerLiter() * 100.0) / 100.0);
-    if (log.getOdometer() > v.getCurrentMileage()) {
-        v.setCurrentMileage(log.getOdometer());
-        vehicleRepository.save(v);
+    public FuelLog addFuelLog(Long vehicleId, FuelLog log) {
+        log.setId(null);
+        Vehicle v = getVehicleById(vehicleId);
+        log.setVehicle(v);
+
+        if (log.getLiters() <= 0 || log.getPricePerLiter() <= 0) {
+            throw new IllegalArgumentException("Літри та ціна повинні бути більше нуля");
+        }
+
+        log.setTotalCost(Math.round(log.getLiters() * log.getPricePerLiter() * 100.0) / 100.0);
+
+        if (log.getOdometer() > v.getCurrentMileage()) {
+            v.setCurrentMileage(log.getOdometer());
+            vehicleRepository.save(v);
+        }
+
+        return fuelLogRepository.save(log);
     }
-    System.out.println("BEFORE SAVE id=" + log.getId() + " odo=" + log.getOdometer());
-    FuelLog saved = fuelLogRepository.save(log);
-    System.out.println("AFTER SAVE id=" + saved.getId() + " count=" + fuelLogRepository.count());
-    return saved;
-}
 
     @Transactional
     public Expense addExpense(Long vehicleId, Expense expense) {
+        if (expense.getAmount() <= 0) {
+            throw new IllegalArgumentException("Сума витрати повинна бути більше нуля");
+        }
         Vehicle v = getVehicleById(vehicleId);
         expense.setVehicle(v);
         return expenseRepository.save(expense);
@@ -102,6 +112,9 @@ public FuelLog addFuelLog(Long vehicleId, FuelLog log) {
 
     /** Залишок днів до ТО. */
     public long getDaysLeft(MaintenancePlan p) {
+        if (p.getLastDoneDate() == null) {
+            return 999;
+        }
         LocalDate next = p.getLastDoneDate().plusMonths(p.getIntervalMonths());
         return ChronoUnit.DAYS.between(LocalDate.now(), next);
     }
