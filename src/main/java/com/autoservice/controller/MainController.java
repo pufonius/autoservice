@@ -40,9 +40,6 @@ public class MainController {
 
     @PostMapping("/vehicle/{id}/fuel")
     public String addFuel(@PathVariable Long id, @ModelAttribute FuelLog log) {
-        System.out.println("FUEL_RECEIVED fullTank=" + log.isFullTank()
-                + " odometer=" + log.getOdometer()
-                + " liters=" + log.getLiters());
         autoService.addFuelLog(id, log);
         return "redirect:/vehicle/" + id;
     }
