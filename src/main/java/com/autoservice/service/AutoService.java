@@ -31,6 +31,9 @@ public class AutoService {
 
     @Transactional
     public Vehicle addVehicle(Vehicle vehicle) {
+        if (vehicle.getBrand() == null || vehicle.getBrand().isBlank()) {
+            throw new IllegalArgumentException("Марка авто обов'язкова");
+        }
         if (vehicle.getCurrentMileage() < 0) {
             throw new IllegalArgumentException("Пробіг не може бути від'ємним");
         }
@@ -43,8 +46,14 @@ public class AutoService {
         Vehicle v = getVehicleById(vehicleId);
         log.setVehicle(v);
 
+        if (log.getLogDate() == null) {
+            throw new IllegalArgumentException("Дата заправки обов'язкова");
+        }
         if (log.getLiters() <= 0 || log.getPricePerLiter() <= 0) {
             throw new IllegalArgumentException("Літри та ціна повинні бути більше нуля");
+        }
+        if (log.getOdometer() < v.getCurrentMileage()) {
+            throw new IllegalArgumentException("Одометр не може бути меншим за поточний пробіг (" + v.getCurrentMileage() + " км)");
         }
 
         log.setTotalCost(Math.round(log.getLiters() * log.getPricePerLiter() * 100.0) / 100.0);
@@ -62,6 +71,9 @@ public class AutoService {
         if (expense.getAmount() <= 0) {
             throw new IllegalArgumentException("Сума витрати повинна бути більше нуля");
         }
+        if (expense.getExpenseDate() == null) {
+            throw new IllegalArgumentException("Дата витрати обов'язкова");
+        }
         Vehicle v = getVehicleById(vehicleId);
         expense.setVehicle(v);
         return expenseRepository.save(expense);
@@ -69,6 +81,9 @@ public class AutoService {
 
     @Transactional
     public MaintenancePlan addMaintenancePlan(Long vehicleId, MaintenancePlan plan) {
+        if (plan.getTaskName() == null || plan.getTaskName().isBlank()) {
+            throw new IllegalArgumentException("Назва роботи обов'язкова");
+        }
         Vehicle v = getVehicleById(vehicleId);
         plan.setVehicle(v);
         return maintenancePlanRepository.save(plan);
