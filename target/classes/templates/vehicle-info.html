@@ -17,8 +17,14 @@
 
 <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
 
-<div class="d-flex gap-2 mb-3">
+<div class="d-flex gap-2 mb-3 flex-wrap">
     <a href="/" class="btn btn-secondary">← Назад</a>
+
+    <a th:href="@{'/vehicle/' + ${vehicle.id} + '/export/pdf'}"
+       class="btn btn-outline-danger">Завантажити PDF</a>
+
+    <a th:href="@{'/vehicle/' + ${vehicle.id} + '/export/excel'}"
+       class="btn btn-outline-success">Завантажити Excel</a>
 
     <form th:action="@{'/vehicle/' + ${vehicle.id} + '/delete'}" method="post"
           sec:authorize="hasRole('ADMIN')"
