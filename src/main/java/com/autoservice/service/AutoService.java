@@ -31,7 +31,7 @@ public class AutoService {
 
     @Transactional
     public Vehicle addVehicle(Vehicle vehicle) {
-        if (vehicle.getBrand() == null || vehicle.getBrand().isBlank()) {
+        if (vehicle.getBrandModel() == null || vehicle.getBrandModel().isBlank()) {
             throw new IllegalArgumentException("Марка авто обов'язкова");
         }
         if (vehicle.getCurrentMileage() < 0) {
