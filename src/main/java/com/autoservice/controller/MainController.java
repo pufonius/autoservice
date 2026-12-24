@@ -30,6 +30,12 @@ public class MainController {
         return "redirect:/";
     }
 
+    @PostMapping("/vehicle/{id}/delete")
+    public String deleteVehicle(@PathVariable Long id) {
+        autoService.deleteVehicle(id);
+        return "redirect:/";
+    }
+
     @GetMapping("/vehicle/{id}")
     public String vehicleInfo(@PathVariable Long id, Model model, RedirectAttributes redirectAttributes) {
         try {
