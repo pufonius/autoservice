@@ -41,6 +41,11 @@ public class AutoService {
     }
 
     @Transactional
+    public void deleteVehicle(Long id) {
+        vehicleRepository.deleteById(id);
+    }
+
+    @Transactional
     public FuelLog addFuelLog(Long vehicleId, FuelLog log) {
         log.setId(null);
         Vehicle v = getVehicleById(vehicleId);
