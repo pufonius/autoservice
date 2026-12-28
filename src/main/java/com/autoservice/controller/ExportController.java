@@ -6,9 +6,10 @@ import com.autoservice.service.AutoService;
 import com.itextpdf.text.Document;
 import com.itextpdf.text.Element;
 import com.itextpdf.text.Font;
-import com.itextpdf.text.FontFactory;
 import com.itextpdf.text.PageSize;
 import com.itextpdf.text.Paragraph;
+import com.itextpdf.text.pdf.BaseFont;
+import com.itextpdf.text.pdf.PdfPCell;
 import com.itextpdf.text.pdf.PdfPTable;
 import com.itextpdf.text.pdf.PdfWriter;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.io.InputStream;
 
 @Controller
 @RequiredArgsConstructor
@@ -40,9 +42,21 @@ public class ExportController {
             PdfWriter.getInstance(doc, response.getOutputStream());
             doc.open();
 
-            Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 18);
-            Font boldFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12);
-            Font normalFont = FontFactory.getFont(FontFactory.HELVETICA, 11);
+            // Load font with Cyrillic support
+            InputStream fontStream = getClass().getResourceAsStream("/fonts/DejaVuSans.ttf");
+            if (fontStream == null) {
+                throw new IOException("Font file not found: /fonts/DejaVuSans.ttf");
+            }
+            byte[] fontBytes = fontStream.readAllBytes();
+            fontStream.close();
+
+            BaseFont baseFont = BaseFont.createFont("DejaVuSans.ttf", BaseFont.IDENTITY_H, BaseFont.EMBEDDED, true, fontBytes, null);
+
+            Font titleFont = new Font(baseFont, 18, Font.BOLD);
+            Font boldFont = new Font(baseFont, 12, Font.BOLD);
+            Font normalFont = new Font(baseFont, 11, Font.NORMAL);
+            Font headerFont = new Font(baseFont, 10, Font.BOLD);
+            Font cellFont = new Font(baseFont, 9, Font.NORMAL);
 
             Paragraph title = new Paragraph("Звіт по автомобілю", titleFont);
             title.setAlignment(Element.ALIGN_CENTER);
@@ -61,15 +75,18 @@ public class ExportController {
             doc.add(new Paragraph("Заправки", boldFont));
             PdfPTable fuelTable = new PdfPTable(6);
             fuelTable.setWidthPercentage(100);
-            fuelTable.addCell("Дата"); fuelTable.addCell("Одометр"); fuelTable.addCell("Літри");
-            fuelTable.addCell("Ціна"); fuelTable.addCell("Сума"); fuelTable.addCell("Повний бак");
+            String[] fuelHeaders = {"Дата", "Одометр", "Літри", "Ціна", "Сума", "Повний бак"};
+            for (String h : fuelHeaders) {
+                PdfPCell cell = new PdfPCell(new Paragraph(h, headerFont));
+                fuelTable.addCell(cell);
+            }
             for (FuelLog f : autoService.getFuelLogs(id)) {
-                fuelTable.addCell(String.valueOf(f.getLogDate()));
-                fuelTable.addCell(String.valueOf(f.getOdometer()));
-                fuelTable.addCell(String.valueOf(f.getLiters()));
-                fuelTable.addCell(String.valueOf(f.getPricePerLiter()));
-                fuelTable.addCell(String.valueOf(f.getTotalCost()));
-                fuelTable.addCell(f.isFullTank() ? "Так" : "Ні");
+                fuelTable.addCell(new PdfPCell(new Paragraph(String.valueOf(f.getLogDate()), cellFont)));
+                fuelTable.addCell(new PdfPCell(new Paragraph(String.valueOf(f.getOdometer()), cellFont)));
+                fuelTable.addCell(new PdfPCell(new Paragraph(String.valueOf(f.getLiters()), cellFont)));
+                fuelTable.addCell(new PdfPCell(new Paragraph(String.valueOf(f.getPricePerLiter()), cellFont)));
+                fuelTable.addCell(new PdfPCell(new Paragraph(String.valueOf(f.getTotalCost()), cellFont)));
+                fuelTable.addCell(new PdfPCell(new Paragraph(f.isFullTank() ? "Так" : "Ні", cellFont)));
             }
             doc.add(fuelTable);
             doc.add(new Paragraph(" "));
@@ -77,18 +94,22 @@ public class ExportController {
             doc.add(new Paragraph("Витрати", boldFont));
             PdfPTable expTable = new PdfPTable(4);
             expTable.setWidthPercentage(100);
-            expTable.addCell("Дата"); expTable.addCell("Категорія");
-            expTable.addCell("Назва"); expTable.addCell("Сума");
+            String[] expHeaders = {"Дата", "Категорія", "Назва", "Сума"};
+            for (String h : expHeaders) {
+                PdfPCell cell = new PdfPCell(new Paragraph(h, headerFont));
+                expTable.addCell(cell);
+            }
             autoService.getExpenses(id).forEach(e -> {
-                expTable.addCell(String.valueOf(e.getExpenseDate()));
-                expTable.addCell(e.getCategory());
-                expTable.addCell(e.getTitle());
-                expTable.addCell(String.valueOf(e.getAmount()));
+                expTable.addCell(new PdfPCell(new Paragraph(String.valueOf(e.getExpenseDate()), cellFont)));
+                expTable.addCell(new PdfPCell(new Paragraph(e.getCategory() != null ? e.getCategory() : "", cellFont)));
+                expTable.addCell(new PdfPCell(new Paragraph(e.getTitle() != null ? e.getTitle() : "", cellFont)));
+                expTable.addCell(new PdfPCell(new Paragraph(String.valueOf(e.getAmount()), cellFont)));
             });
             doc.add(expTable);
 
             doc.close();
         } catch (Exception e) {
+            e.printStackTrace();
             response.sendError(500, "Помилка генерації PDF: " + e.getMessage());
         }
     }
