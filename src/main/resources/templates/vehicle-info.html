@@ -17,9 +17,9 @@
             🌐 <span th:text="#{menu.language}">Мова</span>
         </button>
         <ul class="dropdown-menu">
-            <li><a class="dropdown-item" th:href="@{(lang='uk')}">Українська</a></li>
-            <li><a class="dropdown-item" th:href="@{(lang='ru')}">Русский</a></li>
-            <li><a class="dropdown-item" th:href="@{(lang='en')}">English</a></li>
+            <li><a class="dropdown-item" th:href="@{?(lang='uk')}">Українська</a></li>
+            <li><a class="dropdown-item" th:href="@{?(lang='ru')}">Русский</a></li>
+            <li><a class="dropdown-item" th:href="@{?(lang='en')}">English</a></li>
         </ul>
     </div>
     <button onclick="toggleTheme()" class="btn btn-sm btn-outline-secondary" th:title="#{menu.theme}">🌜</button>
