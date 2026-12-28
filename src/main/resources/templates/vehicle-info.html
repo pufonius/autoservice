@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      data-bs-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,7 +10,8 @@
 </head>
 <body class="container py-4">
 
-<div class="d-flex justify-content-end mb-2">
+<div class="d-flex justify-content-end mb-2 gap-2">
+    <button onclick="toggleTheme()" class="btn btn-sm btn-outline-secondary" title="Тема">🌜</button>
     <span class="me-2 text-muted">Ви увійшли як: <strong sec:authentication="name">user</strong></span>
     <form th:action="@{/logout}" method="post">
         <button type="submit" class="btn btn-sm btn-outline-secondary">Вийти</button>
@@ -190,6 +192,20 @@
     <div class="col-md-2 col-6"><input type="date" name="lastDoneDate" class="form-control" required></div>
     <div class="col-md-1 col-12"><button class="btn btn-primary w-100">+</button></div>
 </form>
+
+<script>
+function toggleTheme() {
+  const html = document.documentElement;
+  const current = html.getAttribute('data-bs-theme');
+  const next = current === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-bs-theme', next);
+  localStorage.setItem('theme', next);
+}
+(function() {
+  const saved = localStorage.getItem('theme');
+  if (saved) document.documentElement.setAttribute('data-bs-theme', saved);
+})();
+</script>
 
 </body>
 </html>
