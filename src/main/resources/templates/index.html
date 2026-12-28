@@ -62,10 +62,10 @@
         <div class="col-12 col-md-2"><input type="number" name="manufactureYear" th:placeholder="#{menu.year}" class="form-control" required></div>
         <div class="col-12 col-md-2">
             <select name="fuelType" class="form-select">
-                <option>Бензин</option>
-                <option>Дизель</option>
-                <option>Газ</option>
-                <option>Електро</option>
+                <option th:text="#{fuel.petrol}" value="PETROL">Бензин</option>
+                <option th:text="#{fuel.diesel}" value="DIESEL">Дизель</option>
+                <option th:text="#{fuel.gas}" value="GAS">Газ</option>
+                <option th:text="#{fuel.electric}" value="ELECTRIC">Електро</option>
             </select>
         </div>
         <div class="col-12 col-md-2"><input type="number" name="currentMileage" th:placeholder="#{menu.mileage}" class="form-control" required></div>
