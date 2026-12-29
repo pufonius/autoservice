@@ -3,6 +3,8 @@ package com.autoservice.service;
 import com.autoservice.model.*;
 import com.autoservice.repository.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +24,7 @@ public class AutoService {
     private final ExpenseRepository expenseRepository;
     private final MaintenancePlanRepository maintenancePlanRepository;
 
+    @Cacheable(value = "vehicles", key = "'all'")
     public List<Vehicle> getAllVehicles() {
         return vehicleRepository.findAll();
     }
@@ -31,6 +34,7 @@ public class AutoService {
                 .orElseThrow(() -> new IllegalArgumentException("Авто не знайдено: " + id));
     }
 
+    @CacheEvict(value = "vehicles", key = "'all'")
     @Transactional
     public Vehicle addVehicle(Vehicle vehicle) {
         if (vehicle.getBrandModel() == null || vehicle.getBrandModel().isBlank()) {
@@ -42,11 +46,13 @@ public class AutoService {
         return vehicleRepository.save(vehicle);
     }
 
+    @CacheEvict(value = {"vehicles", "avgConsumption", "totalExpenses"}, allEntries = true)
     @Transactional
     public void deleteVehicle(Long id) {
         vehicleRepository.deleteById(id);
     }
 
+    @CacheEvict(value = {"avgConsumption", "totalExpenses"}, key = "#vehicleId")
     @Transactional
     public FuelLog addFuelLog(Long vehicleId, FuelLog log) {
         log.setId(null);
@@ -73,6 +79,7 @@ public class AutoService {
         return fuelLogRepository.save(log);
     }
 
+    @CacheEvict(value = {"avgConsumption", "totalExpenses"}, key = "#vehicleId")
     @Transactional
     public Expense addExpense(Long vehicleId, Expense expense) {
         if (expense.getAmount() <= 0) {
@@ -108,7 +115,8 @@ public class AutoService {
         return maintenancePlanRepository.findByVehicleId(vehicleId);
     }
 
-    /** Середня витрата пального л/100 км (метод "від повного бака до повного бака"). */
+    /** Середня витрата пального л/100 км. */
+    @Cacheable(value = "avgConsumption", key = "#vehicleId")
     public double calculateAverageConsumption(Long vehicleId) {
         List<FuelLog> logs = getFuelLogs(vehicleId);
         List<FuelLog> full = logs.stream()
@@ -185,7 +193,7 @@ public class AutoService {
         return ChronoUnit.DAYS.between(LocalDate.now(), next);
     }
 
-    /** Статус ТО: ПРОСТРОЧЕНО / НАБЛИЖАЄТЬСЯ ТО / НОРМА. */
+    /** Статус ТО. */
     public String getStatusLabel(MaintenancePlan p, Vehicle v) {
         int km = getRemainingKm(p, v);
         long days = getDaysLeft(p);
@@ -194,6 +202,7 @@ public class AutoService {
         return "НОРМА";
     }
 
+    @Cacheable(value = "totalExpenses", key = "#vehicleId")
     public double getTotalExpenses(Long vehicleId) {
         double fuel = getFuelLogs(vehicleId).stream().mapToDouble(FuelLog::getTotalCost).sum();
         double exp = getExpenses(vehicleId).stream().mapToDouble(Expense::getAmount).sum();
