@@ -110,6 +110,19 @@
             <h4><span th:text="${totalExpenses}">0</span> грн</h4>
         </div>
     </div>
+    <div class="col-md-4 col-12">
+        <div class="card p-3" style="border-left: 5px solid #6f42c1;">
+            <h5 style="color: #6f42c1;" th:text="#{summary.title}">Зведення</h5>
+            <ul class="list-unstyled mb-0 small">
+                <li><span th:text="#{summary.lastFuel}">Остання заправка</span>:
+                    <strong th:text="${fuelLogs.isEmpty() ? '—' : fuelLogs[fuelLogs.size()-1].logDate + ' / ' + fuelLogs[fuelLogs.size()-1].liters + ' л'}">—</strong>
+                </li>
+                <li><span th:text="#{summary.nextMaintenance}">Наступне ТО</span>:
+                    <strong th:text="${plans.isEmpty() ? '—' : plans[0].taskName + ' — ' + service.getRemainingKm(plans[0], vehicle) + ' км'}">—</strong>
+                </li>
+            </ul>
+        </div>
+    </div>
 </div>
 
 <div class="card p-3 mb-4" style="border-left: 5px solid #6f42c1;">
