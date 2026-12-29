@@ -9,7 +9,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -123,6 +125,50 @@ public class AutoService {
         }
         if (totalKm <= 0) return 0.0;
         return Math.round((totalLiters / totalKm) * 100.0 * 100.0) / 100.0;
+    }
+
+    /** Оцінка залишку пального. */
+    public Map<String, Object> estimateFuel(Long vehicleId, int currentOdometer) {
+        List<FuelLog> logs = getFuelLogs(vehicleId);
+
+        FuelLog lastFull = logs.stream()
+                .filter(FuelLog::isFullTank)
+                .reduce((a, b) -> b)
+                .orElse(null);
+
+        Map<String, Object> result = new LinkedHashMap<>();
+
+        if (lastFull == null) {
+            result.put("error", "Немає заправок з повним баком");
+            return result;
+        }
+
+        double avg = calculateAverageConsumption(vehicleId);
+        if (avg <= 0) {
+            result.put("error", "Недостатньо даних для розрахунку");
+            return result;
+        }
+
+        int kmSinceFull = currentOdometer - lastFull.getOdometer();
+        if (kmSinceFull < 0) {
+            result.put("error", "Одометр не може бути меншим за " + lastFull.getOdometer());
+            return result;
+        }
+
+        double usedLiters = kmSinceFull / 100.0 * avg;
+        double remainingLiters = lastFull.getLiters() - usedLiters;
+        double remainingKm = remainingLiters / avg * 100;
+
+        result.put("lastFullOdometer", lastFull.getOdometer());
+        result.put("lastFullLiters", lastFull.getLiters());
+        result.put("currentOdometer", currentOdometer);
+        result.put("kmSinceFull", kmSinceFull);
+        result.put("usedLiters", Math.round(usedLiters * 100.0) / 100.0);
+        result.put("remainingLiters", Math.round(remainingLiters * 100.0) / 100.0);
+        result.put("remainingKm", Math.round(remainingKm));
+        result.put("avgConsumption", avg);
+
+        return result;
     }
 
     /** Залишок км до ТО. */
