@@ -89,7 +89,7 @@
         <td th:text="${v.brandModel}"></td>
         <td th:text="${v.plateNumber}"></td>
         <td th:text="${v.manufactureYear}"></td>
-        <td th:text="${v.fuelType}"></td>
+        <td th:text="${v.fuelType == 'PETROL' ? #messages.msg('fuel.petrol') : v.fuelType == 'DIESEL' ? #messages.msg('fuel.diesel') : v.fuelType == 'GAS' ? #messages.msg('fuel.gas') : v.fuelType == 'ELECTRIC' ? #messages.msg('fuel.electric') : v.fuelType}"></td>
         <td th:text="${v.currentMileage}"></td>
         <td><a class="btn btn-sm btn-outline-primary" th:href="@{'/vehicle/' + ${v.id}}" th:text="#{menu.card}">Картка</a></td>
     </tr>
