@@ -53,7 +53,6 @@ public class MainController {
             model.addAttribute("totalExpenses", autoService.getTotalExpenses(id));
             model.addAttribute("service", autoService);
 
-            // Данні для кругової діаграми: витрати по категоріях
             Map<String, Double> categoryTotals = new LinkedHashMap<>();
             double fuelTotal = autoService.getFuelLogs(id).stream()
                     .mapToDouble(FuelLog::getTotalCost).sum();
@@ -67,7 +66,6 @@ public class MainController {
             model.addAttribute("categoryLabels", new ArrayList<>(categoryTotals.keySet()));
             model.addAttribute("categoryValues", new ArrayList<>(categoryTotals.values()));
 
-            // Данні для лінійного графіка: динаміка л/100 км по заправках
             List<FuelLog> logs = autoService.getFuelLogs(id);
             List<String> consumptionLabels = new ArrayList<>();
             List<Double> consumptionValues = new ArrayList<>();
@@ -122,6 +120,15 @@ public class MainController {
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
         }
+        return "redirect:/vehicle/" + id;
+    }
+
+    @PostMapping("/vehicle/{id}/estimate")
+    public String estimateFuel(@PathVariable Long id,
+                               @RequestParam int currentOdometer,
+                               RedirectAttributes redirectAttributes) {
+        Map<String, Object> result = autoService.estimateFuel(id, currentOdometer);
+        redirectAttributes.addFlashAttribute("estimate", result);
         return "redirect:/vehicle/" + id;
     }
 }
