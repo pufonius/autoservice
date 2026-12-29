@@ -126,14 +126,14 @@
 </div>
 
 <div class="card p-3 mb-4" style="border-left: 5px solid #20c997;">
-    <h5 class="text-success">Оцінка залишку пального</h5>
+    <h5 class="text-success" th:text="#{estimate.title}">Оцінка залишку пального</h5>
     <form th:action="@{'/vehicle/' + ${vehicle.id} + '/estimate'}" method="post" class="row g-2 mb-3">
         <div class="col-md-8 col-8">
-            <input type="number" name="currentOdometer" placeholder="Поточний одометр (км)"
+            <input type="number" name="currentOdometer" th:placeholder="#{estimate.currentOdometer}"
                    class="form-control" required th:value="${vehicle.currentMileage}">
         </div>
         <div class="col-md-4 col-4">
-            <button class="btn btn-success w-100">Розрахувати</button>
+            <button class="btn btn-success w-100" th:text="#{estimate.calculate}">Розрахувати</button>
         </div>
     </form>
 
@@ -142,10 +142,10 @@
              th:text="${estimate['error']}"></div>
         <div th:if="${estimate['error'] == null}">
             <ul class="list-unstyled mb-0">
-                <li>Проїхано з повного бака: <strong th:text="${estimate['kmSinceFull']} + ' км'"></strong></li>
-                <li>Витрачено: <strong th:text="${estimate['usedLiters']} + ' л'"></strong></li>
-                <li>Залишилось: <strong th:text="${estimate['remainingLiters']} + ' л'"></strong></li>
-                <li>Запас ходу: <strong th:text="${estimate['remainingKm']} + ' км'"></strong></li>
+                <li><span th:text="#{estimate.kmSinceFull}">Проїхано з повного бака</span>: <strong th:text="${estimate['kmSinceFull']} + ' км'"></strong></li>
+                <li><span th:text="#{estimate.used}">Витрачено</span>: <strong th:text="${estimate['usedLiters']} + ' л'"></strong></li>
+                <li><span th:text="#{estimate.remainingLiters}">Залишилось</span>: <strong th:text="${estimate['remainingLiters']} + ' л'"></strong></li>
+                <li><span th:text="#{estimate.remainingKm}">Запас ходу</span>: <strong th:text="${estimate['remainingKm']} + ' км'"></strong></li>
             </ul>
         </div>
     </div>
